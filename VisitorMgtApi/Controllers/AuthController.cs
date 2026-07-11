@@ -58,7 +58,9 @@ public sealed class AuthController : ControllerBase
     [Authorize]
     public ActionResult<object> Me()
     {
-        var username = User.FindFirstValue(JwtRegisteredClaimNames.UniqueName) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        var username = User?.Identity?.Name
+               ?? User.FindFirstValue(ClaimTypes.Name)
+               ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
         var role = User.FindFirstValue(ClaimTypes.Role);
         return Ok(new { username, role });
     }

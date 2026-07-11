@@ -32,6 +32,16 @@ public sealed class PostgresVisitorRepository
             .ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<VisitorRecord>> GetByResidentMobileNumberAsync(string mobileNumber, CancellationToken ct)
+    {
+        await ExpireIfNeededAsync(ct);
+
+        return await _db.Visitors
+            .Where(v => v.ResidentMobileNumber == mobileNumber && v.Status == VisitorStatus.Pending)
+            .OrderByDescending(v => v.CreatedAt)
+            .ToListAsync(ct);
+    }
+
     public async Task<(int total, int pending, int approved, int denied, int expired)> GetMetricsAsync(CancellationToken ct)
     {
         await ExpireIfNeededAsync(ct);

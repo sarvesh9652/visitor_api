@@ -22,6 +22,40 @@ public sealed class VisitorsController : ControllerBase
         _env = env;
     }
 
+    // Endpoint to get visitors by resident mobile number for resident approval
+    [HttpGet("by-resident")]
+    [Authorize(Roles = nameof(UserRole.Resident))]
+    public async Task<ActionResult<IReadOnlyList<VisitorDto>>> GetByResidentMobileNumber([FromQuery(Name = "mobileNumber")] string? mobileNumber, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(mobileNumber))
+            return BadRequest("mobileNumber is required.");
+
+        return await GetVisitorsForResident(mobileNumber.Trim(), ct);
+    }
+
+    [HttpGet("by-resident/{mobileNumber}")]
+    [Authorize(Roles = nameof(UserRole.Resident))]
+    public async Task<ActionResult<IReadOnlyList<VisitorDto>>> GetByResidentMobileNumberRoute([FromRoute] string mobileNumber, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(mobileNumber))
+            return BadRequest("mobileNumber is required.");
+
+        return await GetVisitorsForResident(mobileNumber.Trim(), ct);
+    }
+
+    private async Task<ActionResult<IReadOnlyList<VisitorDto>>> GetVisitorsForResident(string mobileNumber, CancellationToken ct)
+    {
+        var found = await _visitors.GetByResidentMobileNumberAsync(mobileNumber, ct);
+        var dtoList = found.Select(VisitorDto.FromModel).ToList();
+        foreach (var item in dtoList)
+        {
+            if (!string.IsNullOrWhiteSpace(item.ImageUrl) && item.ImageUrl.StartsWith('/'))
+                item.ImageUrl = $"{Request.Scheme}://{Request.Host}{item.ImageUrl}";
+        }
+
+        return Ok(dtoList);
+    }
+
 
     // Security creates visitors
     [HttpPost]
